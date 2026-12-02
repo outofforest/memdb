@@ -232,52 +232,13 @@ func (txn *Txn) First(table, index uint64, args ...any) (unsafe.Pointer, error) 
 //
 // See the documentation for ResultIterator to understand the behaviour of the
 // returned ResultIterator.
-func (txn *Txn) Iterator(table, index uint64, args ...any) (ResultIterator, error) {
-	indexIter, err := txn.getIndexIterator(true, table, index, args...)
+func (txn *Txn) Iterator(table, index uint64, args ...any) (*iradix.Iterator[unsafe.Pointer], error) {
+	iter, err := txn.getIndexIterator(true, table, index, args...)
 	if err != nil {
 		return nil, err
 	}
 
-	// Create an iterator
-	iter := &radixIterator{
-		iter: indexIter,
-	}
-
 	return iter, nil
-}
-
-// ResultIterator is used to iterate over a list of results from a query on a table.
-//
-// When a ResultIterator is created from a write transaction, the results from
-// Next will reflect a snapshot of the table at the time the ResultIterator is
-// created.
-// This means that calling Insert or Delete on a transaction while iterating is
-// allowed, but the changes made by Insert or Delete will not be observed in the
-// results returned from subsequent calls to Next. For example if an item is deleted
-// from the index used by the iterator it will still be returned by Next. If an
-// item is inserted into the index used by the iterator, it will not be returned
-// by Next. However, an iterator created after a call to Insert or Delete will
-// reflect the modifications.
-//
-// When a ResultIterator is created from a write transaction, and there are already
-// modifications to the index used by the iterator, the modification cache of the
-// index will be invalidated. This may result in some additional allocations if
-// the same node in the index is modified again.
-type ResultIterator interface {
-	// Next returns the next result from the iterator. If there are no more results
-	// nil is returned.
-	Next() unsafe.Pointer
-}
-
-// radixIterator is used to wrap an underlying iradix iterator.
-// This is much more efficient than a sliceIterator as we are not
-// materializing the entire view.
-type radixIterator struct {
-	iter *iradix.Iterator[unsafe.Pointer]
-}
-
-func (r *radixIterator) Next() unsafe.Pointer {
-	return r.iter.Next()
 }
 
 // readableIndex returns a transaction usable for reading the given index in a
