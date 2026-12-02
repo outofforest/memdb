@@ -22,13 +22,8 @@ var ErrNotFound = errors.Errorf("not found")
 // Operator describes the matching algorithm applied to the following arguments.
 type Operator uint64
 
-const (
-	// From means that following arguments will be used to execute lower bound matching.
-	From Operator = iota + 1
-
-	// Back means that the following argument is an integer used to move the iterator back.
-	Back
-)
+// From means that following arguments will be used to execute lower bound matching.
+const From Operator = iota + 1
 
 // Txn is a transaction against a MemDB.
 // This can be a read or write transaction.
@@ -289,14 +284,8 @@ func (txn *Txn) getIndexIterator(
 
 	var numOfArgs int
 	var keySize uint64
-	for i, a := range args {
-		if op, ok := a.(Operator); ok {
-			if op == Back {
-				if len(args) != i+2 {
-					return nil, errors.New("invalid argument count")
-				}
-				break
-			}
+	for _, a := range args {
+		if _, ok := a.(Operator); ok {
 			continue
 		}
 		if numOfArgs == len(argDefs) {
@@ -327,8 +316,7 @@ func (txn *Txn) getIndexIterator(
 	var n uint64
 	var argI int
 
-loop:
-	for i, a := range args {
+	for _, a := range args {
 		if op, ok := a.(Operator); ok {
 			if op <= lastOperator {
 				return nil, errors.New("invalid operator")
@@ -337,17 +325,6 @@ loop:
 			switch op {
 			case From:
 				fromArgs = n
-			case Back:
-				if count, ok := args[i+1].(int); ok {
-					backCount = uint64(count)
-					break loop
-				}
-				count, ok := args[i+1].(uint64)
-				if !ok {
-					return nil, errors.New("invalid count")
-				}
-				backCount = count
-				break loop
 			default:
 				return nil, errors.New("invalid operator")
 			}
