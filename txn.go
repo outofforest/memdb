@@ -311,7 +311,6 @@ func (txn *Txn) getIndexIterator(
 
 	key := make([]byte, keySize)
 	fromArgs := keySize
-	var backCount uint64
 	var lastOperator Operator
 	var n uint64
 	var argI int
@@ -339,9 +338,6 @@ func (txn *Txn) getIndexIterator(
 	}
 	if fromArgs < uint64(len(key)) {
 		indexIter.SeekLowerBound(key[fromArgs:])
-	}
-	if backCount > 0 {
-		indexIter.Back(backCount)
 	}
 	return indexIter, nil
 }
