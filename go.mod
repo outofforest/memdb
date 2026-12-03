@@ -3,7 +3,7 @@ module github.com/outofforest/memdb
 go 1.26.0
 
 require (
-	github.com/outofforest/iradix v1.11.0
+	github.com/outofforest/iradix v1.12.0
 	github.com/pkg/errors v0.9.1
 	github.com/stretchr/testify v1.12.1
 )
