@@ -175,10 +175,21 @@ func TestPrefixIndexer(t *testing.T) {
 	indexer := index.Schema().Indexer.(*prefixIndexer)
 
 	v.Value2.Value2.ValueString = ""
-	verify(requireT, indexer, []byte{}, verifyMissing{o: v}, v.Value2.Value2.ValueString)
+	requireT.Zero(indexer.SizeFromArg(""))
+	requireT.EqualValues(1, indexer.SizeFromObject(unsafe.Pointer(v)))
+	b := make([]byte, 1)
+	indexer.FromObject(b, unsafe.Pointer(v))
+	requireT.Equal([]byte{0x00}, b)
 
 	v.Value2.Value2.ValueString = abc
-	verify(requireT, indexer, []byte{0x41, 0x42, 0x43}, v, v.Value2.Value2.ValueString)
+	requireT.EqualValues(3, indexer.SizeFromArg(abc))
+	requireT.EqualValues(4, indexer.SizeFromObject(unsafe.Pointer(v)))
+	b = make([]byte, 4)
+	requireT.EqualValues(4, indexer.FromObject(b, unsafe.Pointer(v)))
+	requireT.Equal([]byte{0x41, 0x42, 0x43, 0x00}, b)
+	b = make([]byte, 3)
+	requireT.EqualValues(3, indexer.FromArg(b, abc))
+	requireT.Equal([]byte{0x41, 0x42, 0x43}, b)
 }
 
 func TestTimeIndexer(t *testing.T) {

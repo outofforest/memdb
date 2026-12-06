@@ -162,8 +162,6 @@ func (i *stringIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
 	return stringToBytes(valueByOffset[string](o, i.offset), b) + 1
 }
 
-// ==========
-
 var _ memdb.Indexer = &prefixIndexer{}
 var _ memdb.ArgSerializer = &prefixIndexer{}
 
@@ -177,7 +175,7 @@ func (i *prefixIndexer) Args() []memdb.ArgSerializer {
 }
 
 func (i *prefixIndexer) SizeFromObject(o unsafe.Pointer) uint64 {
-	return uint64(len(valueByOffset[string](o, i.offset)))
+	return uint64(len(valueByOffset[string](o, i.offset))) + 1
 }
 
 func (i *prefixIndexer) SizeFromArg(arg any) uint64 {
@@ -189,7 +187,7 @@ func (i *prefixIndexer) FromArg(b []byte, arg any) uint64 {
 }
 
 func (i *prefixIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
-	return stringToBytes(valueByOffset[string](o, i.offset), b)
+	return stringToBytes(valueByOffset[string](o, i.offset), b) + 1
 }
 
 var (
