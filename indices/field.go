@@ -2,6 +2,7 @@ package indices
 
 import (
 	"encoding/binary"
+	"fmt"
 	"reflect"
 	"time"
 	"unsafe"
@@ -80,6 +81,9 @@ func findField(t reflect.Type, offset uintptr) reflect.Type {
 		}
 
 		if field.Type.Kind() != reflect.Struct || field.Type.ConvertibleTo(timeType) {
+			if field.Type.ConvertibleTo(prefixType) {
+				return prefixType
+			}
 			return field.Type
 		}
 		offset -= field.Offset
@@ -128,7 +132,7 @@ func (i *boolIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
 }
 
 func stringToBytes(s string, b []byte) uint64 {
-	return uint64(copy(b, s)) + 1
+	return uint64(copy(b, s))
 }
 
 var _ memdb.Indexer = &stringIndexer{}
@@ -152,10 +156,40 @@ func (i *stringIndexer) SizeFromArg(arg any) uint64 {
 }
 
 func (i *stringIndexer) FromArg(b []byte, arg any) uint64 {
-	return stringToBytes(reflect.ValueOf(arg).String(), b)
+	return stringToBytes(reflect.ValueOf(arg).String(), b) + 1
 }
 
 func (i *stringIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
+	return stringToBytes(valueByOffset[string](o, i.offset), b) + 1
+}
+
+// ==========
+
+var _ memdb.Indexer = &prefixIndexer{}
+var _ memdb.ArgSerializer = &prefixIndexer{}
+
+type prefixIndexer struct {
+	offset uintptr
+	args   []memdb.ArgSerializer
+}
+
+func (i *prefixIndexer) Args() []memdb.ArgSerializer {
+	return i.args
+}
+
+func (i *prefixIndexer) SizeFromObject(o unsafe.Pointer) uint64 {
+	return uint64(len(valueByOffset[string](o, i.offset)))
+}
+
+func (i *prefixIndexer) SizeFromArg(arg any) uint64 {
+	return uint64(len(reflect.ValueOf(arg).String()))
+}
+
+func (i *prefixIndexer) FromArg(b []byte, arg any) uint64 {
+	return stringToBytes(reflect.ValueOf(arg).String(), b)
+}
+
+func (i *prefixIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
 	return stringToBytes(valueByOffset[string](o, i.offset), b)
 }
 
@@ -507,6 +541,8 @@ func (i *idIndexer) FromObject(b []byte, o unsafe.Pointer) uint64 {
 	return memdb.IDLength
 }
 
+var prefixType = reflect.TypeFor[Prefix]()
+
 func indexerForType(t reflect.Type, offset uintptr) memdb.Indexer {
 	if t.ConvertibleTo(idType) {
 		i := &idIndexer{offset: offset}
@@ -524,6 +560,13 @@ func indexerForType(t reflect.Type, offset uintptr) memdb.Indexer {
 		i.args = []memdb.ArgSerializer{i}
 		return i
 	case reflect.String:
+		fmt.Println(t)
+		if t == prefixType {
+			i := &prefixIndexer{offset: offset}
+			i.args = []memdb.ArgSerializer{i}
+			return i
+		}
+
 		i := &stringIndexer{offset: offset}
 		i.args = []memdb.ArgSerializer{i}
 		return i
@@ -567,4 +610,10 @@ func indexerForType(t reflect.Type, offset uintptr) memdb.Indexer {
 type fieldConstraint interface {
 	//nolint:lll
 	~[memdb.IDLength]byte | time.Time | ~bool | ~string | ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64
+}
+
+type Prefix string
+
+func Prefixed[T ~string](v *T) *Prefix {
+	return (*Prefix)(unsafe.Pointer(v))
 }

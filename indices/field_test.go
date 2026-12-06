@@ -165,6 +165,22 @@ func TestStringIndexer(t *testing.T) {
 	verify(requireT, indexer, []byte{0x41, 0x42, 0x43, 0x00}, v, v.Value2.Value2.ValueString)
 }
 
+func TestPrefixIndexer(t *testing.T) {
+	t.Parallel()
+
+	requireT := require.New(t)
+	v := &o{}
+
+	index := NewFieldIndex(v, Prefixed(&v.Value2.Value2.ValueString))
+	indexer := index.Schema().Indexer.(*prefixIndexer)
+
+	v.Value2.Value2.ValueString = ""
+	verify(requireT, indexer, []byte{}, verifyMissing{o: v}, v.Value2.Value2.ValueString)
+
+	v.Value2.Value2.ValueString = abc
+	verify(requireT, indexer, []byte{0x41, 0x42, 0x43}, v, v.Value2.Value2.ValueString)
+}
+
 func TestTimeIndexer(t *testing.T) {
 	t.Parallel()
 
