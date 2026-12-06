@@ -612,8 +612,10 @@ type fieldConstraint interface {
 	~[memdb.IDLength]byte | time.Time | ~bool | ~string | ~int8 | ~int16 | ~int32 | ~int64 | ~uint8 | ~uint16 | ~uint32 | ~uint64
 }
 
+// Prefix represented string backing the prefix indexer.
 type Prefix string
 
+// Prefixed instructs memdb to build a prefixed index based on string field.
 func Prefixed[T ~string](v *T) *Prefix {
 	return (*Prefix)(unsafe.Pointer(v))
 }
