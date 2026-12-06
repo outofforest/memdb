@@ -560,7 +560,6 @@ func indexerForType(t reflect.Type, offset uintptr) memdb.Indexer {
 		i.args = []memdb.ArgSerializer{i}
 		return i
 	case reflect.String:
-		fmt.Println(t)
 		if t == prefixType {
 			i := &prefixIndexer{offset: offset}
 			i.args = []memdb.ArgSerializer{i}
