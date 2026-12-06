@@ -2,7 +2,6 @@ package indices
 
 import (
 	"encoding/binary"
-	"fmt"
 	"reflect"
 	"time"
 	"unsafe"
