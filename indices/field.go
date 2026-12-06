@@ -37,7 +37,7 @@ func NewFieldIndex[T any, F fieldConstraint](ePtr *T, fieldPtr *F) *FieldIndex[T
 	}
 
 	offset := fieldStart - eStart
-	foundFieldType := findField(eType, offset)
+	foundFieldType := findField(eType, fieldType, offset)
 	if foundFieldType != fieldType {
 		panic(errors.Errorf("unexpected field type %s, expected %s", foundFieldType, fieldType))
 	}
@@ -70,7 +70,7 @@ func (i *FieldIndex[T]) dummyTDefiner(t T) {
 	panic("it should never be called")
 }
 
-func findField(t reflect.Type, offset uintptr) reflect.Type {
+func findField(t, ft reflect.Type, offset uintptr) reflect.Type {
 	var field reflect.StructField
 	for {
 		for f := range t.Fields() {
@@ -81,7 +81,7 @@ func findField(t reflect.Type, offset uintptr) reflect.Type {
 		}
 
 		if field.Type.Kind() != reflect.Struct || field.Type.ConvertibleTo(timeType) {
-			if field.Type.ConvertibleTo(prefixType) {
+			if ft == prefixType && field.Type.ConvertibleTo(prefixType) {
 				return prefixType
 			}
 			return field.Type
