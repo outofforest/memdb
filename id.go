@@ -17,12 +17,13 @@ const (
 // ID is used to define ID field in entities.
 type ID [IDLength]byte
 
-type idConstraint interface {
+// IDConstraint defines constraint for ID types.
+type IDConstraint interface {
 	~[IDLength]byte // In go it's not possible to constraint on ID, so this is the best we can do.
 }
 
 // NewID generates new ID.
-func NewID[T idConstraint]() T {
+func NewID[T IDConstraint]() T {
 	var id [IDLength]byte
 	if _, err := rand.Read(id[:]); err != nil {
 		panic(err)
